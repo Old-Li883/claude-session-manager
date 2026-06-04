@@ -4,7 +4,8 @@ import {
   MessageOutlined,
   ClockCircleOutlined,
   BranchesOutlined,
-  PlayCircleOutlined
+  PlayCircleOutlined,
+  PlusOutlined
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
@@ -28,6 +29,9 @@ export default function SessionList() {
   const [resumeSession, setResumeSession] = useState<typeof sessions[0] | null>(null)
   const [terminalType, setTerminalType] = useState<string>('cmd')
   const [resuming, setResuming] = useState(false)
+  const [newSessionModalOpen, setNewSessionModalOpen] = useState(false)
+  const [newSessionTerminalType, setNewSessionTerminalType] = useState<string>('cmd')
+  const [creatingSession, setCreatingSession] = useState(false)
 
   const handleResumeClick = (e: React.MouseEvent, session: typeof sessions[0]) => {
     e.stopPropagation()
@@ -62,6 +66,27 @@ export default function SessionList() {
     return `claude --resume ${resumeSession.sessionId}`
   }
 
+  const handleNewSession = async () => {
+    if (!selectedProject) return
+    setCreatingSession(true)
+    try {
+      const result = await window.api.newSession(
+        selectedProject.originalPath,
+        newSessionTerminalType
+      )
+      if (result.success) {
+        message.success('已在新终端中启动 Claude Code')
+      } else {
+        message.error('启动失败: ' + (result.error || '未知错误'))
+      }
+    } catch (err) {
+      message.error('启动失败: ' + String(err))
+    } finally {
+      setCreatingSession(false)
+      setNewSessionModalOpen(false)
+    }
+  }
+
   if (!selectedProject) {
     return (
       <div className="session-list-empty">
@@ -76,9 +101,19 @@ export default function SessionList() {
         <Typography.Title level={4} style={{ margin: 0 }}>
           会话列表
         </Typography.Title>
-        <Typography.Text type="secondary">
-          {selectedProject.originalPath} · {sessions.length} 个会话
-        </Typography.Text>
+        <div className="session-list-header-actions">
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            size="small"
+            onClick={() => setNewSessionModalOpen(true)}
+          >
+            新建会话
+          </Button>
+          <Typography.Text type="secondary">
+            {selectedProject.originalPath} · {sessions.length} 个会话
+          </Typography.Text>
+        </div>
       </div>
 
       <Spin spinning={sessionsLoading}>
@@ -183,6 +218,36 @@ export default function SessionList() {
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        title="新建会话"
+        open={newSessionModalOpen}
+        onOk={handleNewSession}
+        onCancel={() => setNewSessionModalOpen(false)}
+        confirmLoading={creatingSession}
+        okText="确认启动"
+        cancelText="取消"
+      >
+        <div>
+          <Typography.Paragraph>
+            <Typography.Text strong>工作目录：</Typography.Text>
+            {selectedProject?.originalPath}
+          </Typography.Paragraph>
+          <Typography.Paragraph>
+            <Typography.Text strong>执行命令：</Typography.Text>
+            <code className="command-preview">claude</code>
+          </Typography.Paragraph>
+          <div style={{ marginTop: 16 }}>
+            <Typography.Text strong>终端类型：</Typography.Text>
+            <Select
+              value={newSessionTerminalType}
+              onChange={setNewSessionTerminalType}
+              options={TERMINAL_OPTIONS}
+              style={{ width: 200, marginLeft: 8 }}
+            />
+          </div>
+        </div>
       </Modal>
     </div>
   )
