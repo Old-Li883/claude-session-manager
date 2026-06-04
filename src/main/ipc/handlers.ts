@@ -24,9 +24,9 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle(
     'resume-session',
-    async (_event, projectPath: string, sessionId: string, terminalType: string) => {
+    async (_event, projectPath: string, sessionId: string) => {
       try {
-        await launchResumeSession(projectPath, sessionId, terminalType)
+        await launchResumeSession(projectPath, sessionId)
         return { success: true }
       } catch (error) {
         console.error('Failed to resume session:', error)
@@ -37,9 +37,9 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle(
     'new-session',
-    async (_event, projectPath: string, terminalType: string) => {
+    async (_event, projectPath: string) => {
       try {
-        await launchNewSession(projectPath, terminalType)
+        await launchNewSession(projectPath)
         return { success: true }
       } catch (error) {
         console.error('Failed to create new session:', error)

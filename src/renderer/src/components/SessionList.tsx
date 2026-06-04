@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Spin, Empty, Typography, Tag, Card, Tooltip, Button, Modal, Select, Input, message } from 'antd'
+import { Spin, Empty, Typography, Tag, Card, Tooltip, Button, Modal, Input, message } from 'antd'
 import {
   MessageOutlined,
   ClockCircleOutlined,
@@ -15,12 +15,6 @@ import { useAppStore } from '../stores/appStore'
 
 dayjs.extend(relativeTime)
 dayjs.locale('zh-cn')
-
-const TERMINAL_OPTIONS = [
-  { value: 'cmd', label: 'CMD' },
-  { value: 'powershell', label: 'PowerShell' },
-  { value: 'windows-terminal', label: 'Windows Terminal' }
-]
 
 export default function SessionList() {
   const {
@@ -38,10 +32,8 @@ export default function SessionList() {
 
   const [resumeModalOpen, setResumeModalOpen] = useState(false)
   const [resumeSession, setResumeSession] = useState<typeof sessions[0] | null>(null)
-  const [terminalType, setTerminalType] = useState<string>('cmd')
   const [resuming, setResuming] = useState(false)
   const [newSessionModalOpen, setNewSessionModalOpen] = useState(false)
-  const [newSessionTerminalType, setNewSessionTerminalType] = useState<string>('cmd')
   const [creatingSession, setCreatingSession] = useState(false)
 
   const isSearching = sessionSearchText.trim().length > 0
@@ -58,11 +50,10 @@ export default function SessionList() {
     try {
       const result = await window.api.resumeSession(
         selectedProject.originalPath,
-        resumeSession.sessionId,
-        terminalType
+        resumeSession.sessionId
       )
       if (result.success) {
-        message.success('已在新终端中恢复会话')
+        message.success('已在 Windows Terminal 中恢复会话')
       } else {
         message.error('恢复会话失败: ' + (result.error || '未知错误'))
       }
@@ -84,11 +75,10 @@ export default function SessionList() {
     setCreatingSession(true)
     try {
       const result = await window.api.newSession(
-        selectedProject.originalPath,
-        newSessionTerminalType
+        selectedProject.originalPath
       )
       if (result.success) {
-        message.success('已在新终端中启动 Claude Code')
+        message.success('已在 Windows Terminal 中启动 Claude Code')
       } else {
         message.error('启动失败: ' + (result.error || '未知错误'))
       }
@@ -238,15 +228,10 @@ export default function SessionList() {
               <Typography.Text strong>执行命令：</Typography.Text>
               <code className="command-preview">{getResumeCommand()}</code>
             </Typography.Paragraph>
-            <div style={{ marginTop: 16 }}>
-              <Typography.Text strong>终端类型：</Typography.Text>
-              <Select
-                value={terminalType}
-                onChange={setTerminalType}
-                options={TERMINAL_OPTIONS}
-                style={{ width: 200, marginLeft: 8 }}
-              />
-            </div>
+            <Typography.Paragraph>
+              <Typography.Text strong>终端：</Typography.Text>
+              Windows Terminal
+            </Typography.Paragraph>
           </div>
         )}
       </Modal>
@@ -269,15 +254,10 @@ export default function SessionList() {
             <Typography.Text strong>执行命令：</Typography.Text>
             <code className="command-preview">claude</code>
           </Typography.Paragraph>
-          <div style={{ marginTop: 16 }}>
-            <Typography.Text strong>终端类型：</Typography.Text>
-            <Select
-              value={newSessionTerminalType}
-              onChange={setNewSessionTerminalType}
-              options={TERMINAL_OPTIONS}
-              style={{ width: 200, marginLeft: 8 }}
-            />
-          </div>
+          <Typography.Paragraph>
+            <Typography.Text strong>终端：</Typography.Text>
+            Windows Terminal
+          </Typography.Paragraph>
         </div>
       </Modal>
     </div>

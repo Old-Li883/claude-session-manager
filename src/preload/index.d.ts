@@ -22,8 +22,8 @@ interface Session {
 interface WindowApi {
   getProjects: () => Promise<Project[]>
   getSessions: (encodedPath: string) => Promise<Session[]>
-  resumeSession: (projectPath: string, sessionId: string, terminalType: string) => Promise<void>
-  newSession: (projectPath: string, terminalType: string) => Promise<void>
+  resumeSession: (projectPath: string, sessionId: string) => Promise<void>
+  newSession: (projectPath: string) => Promise<void>
 }
 
 declare global {
