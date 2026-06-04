@@ -6,5 +6,7 @@ contextBridge.exposeInMainWorld('api', {
   resumeSession: (projectPath: string, sessionId: string) =>
     ipcRenderer.invoke('resume-session', projectPath, sessionId),
   newSession: (projectPath: string) =>
-    ipcRenderer.invoke('new-session', projectPath)
+    ipcRenderer.invoke('new-session', projectPath),
+  selectFolder: () =>
+    ipcRenderer.invoke('select-folder')
 })

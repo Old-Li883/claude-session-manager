@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { Input, List, Spin, Typography, Badge, Tooltip } from 'antd'
+import { Input, List, Spin, Typography, Badge, Tooltip, Button, message } from 'antd'
 import {
   FolderOutlined,
   SearchOutlined,
-  ReloadOutlined
+  ReloadOutlined,
+  FolderAddOutlined
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
@@ -45,19 +46,41 @@ export default function ProjectList() {
 
   const isSearching = projectSearchText.trim().length > 0
 
+  const handleAddFolder = async () => {
+    const result = await window.api.selectFolder()
+    if (result.canceled || !result.path) return
+
+    const newResult = await window.api.newSession(result.path)
+    if (newResult.success) {
+      message.success('已在 Windows Terminal 中启动 Claude Code')
+      loadProjects()
+    } else {
+      message.error('启动失败: ' + (newResult.error || '未知错误'))
+    }
+  }
+
   return (
     <div className="project-list">
       <div className="project-list-header">
         <Typography.Text strong style={{ fontSize: 16 }}>
           项目列表
         </Typography.Text>
-        <Tooltip title="刷新">
-          <ReloadOutlined
-            className="clickable-icon"
-            onClick={() => loadProjects()}
-            spin={projectsLoading}
-          />
-        </Tooltip>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Tooltip title="添加文件夹新建会话">
+            <FolderAddOutlined
+              className="clickable-icon"
+              onClick={handleAddFolder}
+              style={{ color: '#52c41a' }}
+            />
+          </Tooltip>
+          <Tooltip title="刷新">
+            <ReloadOutlined
+              className="clickable-icon"
+              onClick={() => loadProjects()}
+              spin={projectsLoading}
+            />
+          </Tooltip>
+        </div>
       </div>
       <Input
         ref={searchInputRef}

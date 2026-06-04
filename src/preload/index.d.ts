@@ -24,6 +24,7 @@ interface WindowApi {
   getSessions: (encodedPath: string) => Promise<Session[]>
   resumeSession: (projectPath: string, sessionId: string) => Promise<void>
   newSession: (projectPath: string) => Promise<void>
+  selectFolder: () => Promise<{ canceled: boolean; path?: string }>
 }
 
 declare global {
