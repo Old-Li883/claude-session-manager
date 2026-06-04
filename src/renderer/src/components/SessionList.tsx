@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Spin, Empty, Typography, Tag, Card, Tooltip, Button, Modal, Select, message } from 'antd'
+import { Spin, Empty, Typography, Tag, Card, Tooltip, Button, Modal, Select, Input, message } from 'antd'
 import {
   MessageOutlined,
   ClockCircleOutlined,
   BranchesOutlined,
   PlayCircleOutlined,
-  PlusOutlined
+  PlusOutlined,
+  SearchOutlined
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
@@ -22,8 +23,18 @@ const TERMINAL_OPTIONS = [
 ]
 
 export default function SessionList() {
-  const { selectedProject, sessions, sessionsLoading, selectSession, selectedSession } =
-    useAppStore()
+  const {
+    selectedProject,
+    sessions,
+    sessionsLoading,
+    selectSession,
+    selectedSession,
+    sessionSearchText,
+    setSessionSearchText,
+    getFilteredSessions
+  } = useAppStore()
+
+  const filteredSessions = getFilteredSessions()
 
   const [resumeModalOpen, setResumeModalOpen] = useState(false)
   const [resumeSession, setResumeSession] = useState<typeof sessions[0] | null>(null)
@@ -32,6 +43,8 @@ export default function SessionList() {
   const [newSessionModalOpen, setNewSessionModalOpen] = useState(false)
   const [newSessionTerminalType, setNewSessionTerminalType] = useState<string>('cmd')
   const [creatingSession, setCreatingSession] = useState(false)
+
+  const isSearching = sessionSearchText.trim().length > 0
 
   const handleResumeClick = (e: React.MouseEvent, session: typeof sessions[0]) => {
     e.stopPropagation()
@@ -116,12 +129,30 @@ export default function SessionList() {
         </div>
       </div>
 
+      <Input
+        placeholder="搜索会话... (按提示词或摘要筛选)"
+        prefix={<SearchOutlined />}
+        value={sessionSearchText}
+        onChange={(e) => setSessionSearchText(e.target.value)}
+        allowClear
+        size="small"
+        style={{ marginBottom: 12 }}
+      />
+      {isSearching && (
+        <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 8 }}>
+          找到 {filteredSessions.length} / {sessions.length} 个会话
+        </Typography.Text>
+      )}
+
       <Spin spinning={sessionsLoading}>
-        {sessions.length === 0 && !sessionsLoading ? (
-          <Empty description="该项目暂无会话" style={{ marginTop: 60 }} />
+        {filteredSessions.length === 0 && !sessionsLoading ? (
+          <Empty
+            description={isSearching ? '未找到匹配的会话' : '该项目暂无会话'}
+            style={{ marginTop: 60 }}
+          />
         ) : (
           <div className="session-cards">
-            {sessions.map((session) => (
+            {filteredSessions.map((session) => (
               <Card
                 key={session.sessionId}
                 className={`session-card ${selectedSession?.sessionId === session.sessionId ? 'selected' : ''}`}
