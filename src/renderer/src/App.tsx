@@ -1,11 +1,20 @@
-import { ConfigProvider, theme } from 'antd'
+import { ConfigProvider, theme, Layout } from 'antd'
+import ProjectList from './components/ProjectList'
+import SessionList from './components/SessionList'
+
+const { Sider, Content } = Layout
 
 function App() {
   return (
     <ConfigProvider theme={{ algorithm: theme.defaultAlgorithm }}>
-      <div style={{ padding: 24 }}>
-        <h1>Claude Session Manager</h1>
-      </div>
+      <Layout className="app-layout">
+        <Sider width={320} className="app-sider" theme="light">
+          <ProjectList />
+        </Sider>
+        <Content className="app-content">
+          <SessionList />
+        </Content>
+      </Layout>
     </ConfigProvider>
   )
 }
