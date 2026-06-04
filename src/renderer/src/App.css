@@ -151,3 +151,12 @@ body {
   align-items: center;
   gap: 4px;
 }
+
+.command-preview {
+  background: #f5f5f5;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+  font-size: 13px;
+  word-break: break-all;
+}

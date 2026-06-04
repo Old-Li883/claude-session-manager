@@ -1,8 +1,10 @@
-import { Spin, Empty, Typography, Tag, Card, Tooltip } from 'antd'
+import { useState } from 'react'
+import { Spin, Empty, Typography, Tag, Card, Tooltip, Button, Modal, Select, message } from 'antd'
 import {
   MessageOutlined,
   ClockCircleOutlined,
-  BranchesOutlined
+  BranchesOutlined,
+  PlayCircleOutlined
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
@@ -12,9 +14,53 @@ import { useAppStore } from '../stores/appStore'
 dayjs.extend(relativeTime)
 dayjs.locale('zh-cn')
 
+const TERMINAL_OPTIONS = [
+  { value: 'cmd', label: 'CMD' },
+  { value: 'powershell', label: 'PowerShell' },
+  { value: 'windows-terminal', label: 'Windows Terminal' }
+]
+
 export default function SessionList() {
   const { selectedProject, sessions, sessionsLoading, selectSession, selectedSession } =
     useAppStore()
+
+  const [resumeModalOpen, setResumeModalOpen] = useState(false)
+  const [resumeSession, setResumeSession] = useState<typeof sessions[0] | null>(null)
+  const [terminalType, setTerminalType] = useState<string>('cmd')
+  const [resuming, setResuming] = useState(false)
+
+  const handleResumeClick = (e: React.MouseEvent, session: typeof sessions[0]) => {
+    e.stopPropagation()
+    setResumeSession(session)
+    setResumeModalOpen(true)
+  }
+
+  const handleResumeConfirm = async () => {
+    if (!resumeSession || !selectedProject) return
+    setResuming(true)
+    try {
+      const result = await window.api.resumeSession(
+        selectedProject.originalPath,
+        resumeSession.sessionId,
+        terminalType
+      )
+      if (result.success) {
+        message.success('已在新终端中恢复会话')
+      } else {
+        message.error('恢复会话失败: ' + (result.error || '未知错误'))
+      }
+    } catch (err) {
+      message.error('恢复会话失败: ' + String(err))
+    } finally {
+      setResuming(false)
+      setResumeModalOpen(false)
+    }
+  }
+
+  const getResumeCommand = () => {
+    if (!resumeSession) return ''
+    return `claude --resume ${resumeSession.sessionId}`
+  }
 
   if (!selectedProject) {
     return (
@@ -58,6 +104,14 @@ export default function SessionList() {
                       ? '(空会话)'
                       : session.firstPrompt}
                   </Typography.Text>
+                  <Button
+                    type="primary"
+                    size="small"
+                    icon={<PlayCircleOutlined />}
+                    onClick={(e) => handleResumeClick(e, session)}
+                  >
+                    恢复
+                  </Button>
                 </div>
                 {session.summary && (
                   <Typography.Paragraph
@@ -92,6 +146,44 @@ export default function SessionList() {
           </div>
         )}
       </Spin>
+
+      <Modal
+        title="恢复会话"
+        open={resumeModalOpen}
+        onOk={handleResumeConfirm}
+        onCancel={() => setResumeModalOpen(false)}
+        confirmLoading={resuming}
+        okText="确认恢复"
+        cancelText="取消"
+      >
+        {resumeSession && (
+          <div>
+            <Typography.Paragraph>
+              <Typography.Text strong>会话：</Typography.Text>
+              {resumeSession.firstPrompt === 'No prompt'
+                ? '(空会话)'
+                : resumeSession.firstPrompt}
+            </Typography.Paragraph>
+            <Typography.Paragraph>
+              <Typography.Text strong>工作目录：</Typography.Text>
+              {selectedProject?.originalPath}
+            </Typography.Paragraph>
+            <Typography.Paragraph>
+              <Typography.Text strong>执行命令：</Typography.Text>
+              <code className="command-preview">{getResumeCommand()}</code>
+            </Typography.Paragraph>
+            <div style={{ marginTop: 16 }}>
+              <Typography.Text strong>终端类型：</Typography.Text>
+              <Select
+                value={terminalType}
+                onChange={setTerminalType}
+                options={TERMINAL_OPTIONS}
+                style={{ width: 200, marginLeft: 8 }}
+              />
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }
