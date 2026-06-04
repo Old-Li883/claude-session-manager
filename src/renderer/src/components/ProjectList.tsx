@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Input, List, Spin, Typography, Badge, Tooltip } from 'antd'
 import {
   FolderOutlined,
@@ -15,6 +15,7 @@ dayjs.locale('zh-cn')
 
 export default function ProjectList() {
   const {
+    projects,
     projectsLoading,
     selectedProject,
     projectSearchText,
@@ -25,10 +26,24 @@ export default function ProjectList() {
   } = useAppStore()
 
   const filteredProjects = getFilteredProjects()
+  const searchInputRef = useRef<any>(null)
 
   useEffect(() => {
     loadProjects()
   }, [loadProjects])
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault()
+        searchInputRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  const isSearching = projectSearchText.trim().length > 0
 
   return (
     <div className="project-list">
@@ -45,7 +60,8 @@ export default function ProjectList() {
         </Tooltip>
       </div>
       <Input
-        placeholder="搜索项目..."
+        ref={searchInputRef}
+        placeholder="搜索项目... (Ctrl+K)"
         prefix={<SearchOutlined />}
         value={projectSearchText}
         onChange={(e) => setProjectSearchText(e.target.value)}
@@ -53,6 +69,11 @@ export default function ProjectList() {
         size="small"
         style={{ margin: '8px 0' }}
       />
+      {isSearching && (
+        <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>
+          找到 {filteredProjects.length} / {projects.length} 个项目
+        </Typography.Text>
+      )}
       <Spin spinning={projectsLoading}>
         <List
           className="project-list-items"
@@ -85,7 +106,7 @@ export default function ProjectList() {
               </div>
             </List.Item>
           )}
-          locale={{ emptyText: '暂无项目' }}
+          locale={{ emptyText: isSearching ? '未找到匹配的项目' : '暂无项目' }}
         />
       </Spin>
     </div>
